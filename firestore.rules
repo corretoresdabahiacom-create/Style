@@ -1,0 +1,296 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {uid}
+    // Fields:
+    //   - uid: string (required)
+    //   - displayName: string (optional)
+    //   - email: string (required)
+    //   - role: string (required, enum: ['user', 'admin'])
+    //   - credits: number (required)
+    //   - isUnlimited: bool (optional)
+    //   - createdAt: timestamp (optional)
+    //
+    // Collection: generations
+    // Document ID: {genId}
+    // Fields:
+    //   - userId: string (required)
+    //   - type: string (required, enum: ['haircut', 'outfit', 'nexus', 'art-direction'])
+    //   - options: map (optional)
+    //   - faceShape: string (optional)
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: marketing
+    // Document ID: {adId}
+    // Fields:
+    //   - title: string (required)
+    //   - type: string (required, enum: ['image', 'banner', 'video'])
+    //   - url: string (required, url)
+    //   - link: string (required, url)
+    //   - placement: string (required, enum: ['all', 'haircut', 'outfit', 'dashboard', 'nexus'])
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: finances
+    // Document ID: {financeId}
+    // Fields:
+    //   - type: string (required, enum: ['entry', 'exit'])
+    //   - amount: number (required)
+    //   - description: string (required)
+    //   - date: timestamp (required)
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: settings
+    // Document ID: {settingId}
+    // Fields:
+    //   - themeColor: string (optional)
+    //   - primaryColor: string (optional)
+    //   - secondaryColor: string (optional)
+    //   - appName: string (required)
+    //   - updatedAt: timestamp (required)
+    //
+    // Collection: subscriptions
+    // Document ID: {subId}
+    // Fields:
+    //   - userId: string (required)
+    //   - userEmail: string (required)
+    //   - planId: string (required, enum: ['monthly', 'annual'])
+    //   - amount: number (required)
+    //   - currency: string (required, enum: ['BRL', 'USD'])
+    //   - status: string (required, enum: ['active', 'suspended', 'cancelled', 'paid_off'])
+    //   - startDate: timestamp (required)
+    //   - endDate: timestamp (optional)
+    //   - createdAt: timestamp (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin') ||
+        (request.auth.token.email == "arnaldolima.adv79@gmail.com" && request.auth.token.email_verified == true) ||
+        (request.auth.token.email == "admin@style.com")
+      );
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidUrl(url) {
+      return url is string && (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidPost(data) {
+      return hasRequiredFields(['userId', 'imageUrl', 'type', 'likes', 'votes', 'createdAt']) &&
+             hasOnlyAllowedFields(['userId', 'userName', 'userPhoto', 'imageUrl', 'type', 'likes', 'votes', 'createdAt']) &&
+             data.userId is string &&
+             data.imageUrl is string && isValidUrl(data.imageUrl) &&
+             data.type is string &&
+             data.likes is number &&
+             data.votes is number &&
+             (data.createdAt is timestamp || data.createdAt is string);
+    }
+
+    function isValidUser(data) {
+      return hasRequiredFields(['email']) &&
+             hasOnlyAllowedFields(['uid', 'displayName', 'email', 'phone', 'role', 'credits', 'dailyCredits', 'inviteCredits', 'shareCredits', 'isUnlimited', 'createdAt', 'subscriptionDate', 'lastDailyUpdate', 'lastInviteDate', 'lastShareDate', 'streak', 'lastLoginDate', 'address', 'contact', 'plan', 'paymentMethod', 'expiryDate', 'status', 'photoURL']) &&
+             data.email is string && isValidEmail(data.email) &&
+             (!('role' in data) || data.role in ['user', 'admin']) &&
+             (!('credits' in data) || data.credits is number) &&
+             (!('dailyCredits' in data) || data.dailyCredits is number) &&
+             (!('inviteCredits' in data) || data.inviteCredits is number) &&
+             (!('shareCredits' in data) || data.shareCredits is number) &&
+             (!('streak' in data) || data.streak is number) &&
+             (!('displayName' in data) || (data.displayName is string && data.displayName.size() < 100)) &&
+             (!('photoURL' in data) || (data.photoURL is string && isValidUrl(data.photoURL))) &&
+             (!('plan' in data) || data.plan in ['free', 'pro', 'business']) &&
+             (!('status' in data) || data.status in ['active', 'inactive', 'pending']) &&
+             (!('subscriptionDate' in data) || data.subscriptionDate is string) &&
+             (!('lastDailyUpdate' in data) || data.lastDailyUpdate is string) &&
+             (!('lastInviteDate' in data) || data.lastInviteDate is string) &&
+             (!('lastShareDate' in data) || data.lastShareDate is string) &&
+             (!('lastLoginDate' in data) || data.lastLoginDate is string) &&
+             (!('address' in data) || data.address is string) &&
+             (!('contact' in data) || data.contact is string) &&
+             (!('phone' in data) || data.phone is string) &&
+             (!('paymentMethod' in data) || data.paymentMethod is string) &&
+             (!('expiryDate' in data) || data.expiryDate is string);
+    }
+
+    function isValidGeneration(data) {
+      return hasRequiredFields(['userId', 'type', 'createdAt']) &&
+             hasOnlyAllowedFields(['userId', 'type', 'options', 'faceShape', 'prompt', 'createdAt']) &&
+             data.userId is string && data.userId.size() > 0 &&
+             data.type in ['haircut', 'outfit', 'nexus', 'art-direction', 'grooming', 'full_style', 'style_mixer'] &&
+             (!('options' in data) || data.options is map) &&
+             (!('faceShape' in data) || data.faceShape is string) &&
+             (!('prompt' in data) || (data.prompt is string && data.prompt.size() < 1000)) &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidAd(data) {
+      return hasRequiredFields(['title', 'type', 'url', 'link', 'placement', 'createdAt']) &&
+             hasOnlyAllowedFields(['title', 'type', 'url', 'link', 'placement', 'createdAt']) &&
+             data.title is string && data.title.size() > 0 && data.title.size() < 200 &&
+             data.type in ['image', 'banner', 'video'] &&
+             isValidUrl(data.url) &&
+             isValidUrl(data.link) &&
+             data.placement in ['all', 'haircut', 'outfit', 'dashboard', 'nexus', 'grooming', 'art-direction', 'analytics', 'billing', 'checkout', 'feeds', 'generation', 'results', 'tools', 'settings', 'admin', 'admin_marketing', 'admin_settings', 'admin_finance', 'admin_subscriptions', 'admin_users'] &&
+             (data.createdAt is timestamp || data.createdAt is string);
+    }
+
+    function isValidFinance(data) {
+      return hasRequiredFields(['type', 'amount', 'description', 'date', 'createdAt']) &&
+             hasOnlyAllowedFields(['type', 'amount', 'description', 'date', 'createdAt']) &&
+             data.type in ['entry', 'exit'] &&
+             data.amount is number &&
+             data.description is string && data.description.size() > 0 && data.description.size() < 500 &&
+             data.date is timestamp &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidSettings(data) {
+      return hasRequiredFields(['appName']) &&
+             hasOnlyAllowedFields(['themeColor', 'primaryColor', 'secondaryColor', 'appName', 'updatedAt', 'allowPublicGens']) &&
+             data.appName is string && data.appName.size() > 0 && data.appName.size() < 100 &&
+             (!('updatedAt' in data) || data.updatedAt is timestamp) &&
+             (!('allowPublicGens' in data) || data.allowPublicGens is bool);
+    }
+
+    function isValidSubscription(data) {
+      return hasRequiredFields(['userId', 'userEmail', 'planId', 'amount', 'currency', 'status', 'startDate', 'createdAt']) &&
+             hasOnlyAllowedFields(['userId', 'userEmail', 'planId', 'amount', 'currency', 'status', 'startDate', 'endDate', 'createdAt']) &&
+             data.userId is string && data.userId.size() > 0 &&
+             data.userEmail is string && isValidEmail(data.userEmail) &&
+             data.planId in ['monthly', 'annual'] &&
+             data.amount is number &&
+             data.currency in ['BRL', 'USD'] &&
+             data.status in ['active', 'suspended', 'cancelled', 'paid_off'] &&
+             data.startDate is timestamp &&
+             (!('endDate' in data) || data.endDate is timestamp) &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidBooking(data) {
+      return data.get('userId', '') is string &&
+             data.get('service', '') is string &&
+             data.get('status', '') is string &&
+             data.get('bookingDate', '') is string &&
+             data.get('timeSlot', '') is string;
+    }
+
+    function isValidPublicBooking(data) {
+      return data.get('userId', '') is string &&
+             data.get('bookingDate', '') is string &&
+             data.get('timeSlot', '') is string &&
+             data.get('status', '') is string;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated() && isValidUser(request.resource.data) && 
+                    (isOwner(userId) && (!('role' in request.resource.data) || request.resource.data.role == 'user') || isAdmin());
+      allow update: if isAuthenticated() && isValidUser(request.resource.data) && 
+                    ((isOwner(userId) && 
+                      (
+                        (!('role' in resource.data) && (!('role' in request.resource.data) || request.resource.data.role == 'user')) ||
+                        (request.resource.data.role == resource.data.role)
+                      )
+                     ) || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    match /generations/{genId} {
+      allow read: if (isAuthenticated() && resource.data.userId == request.auth.uid) || isAdmin();
+      allow create: if isAuthenticated() && isValidGeneration(request.resource.data) && 
+                    (request.resource.data.userId == request.auth.uid || isAdmin());
+      allow update: if isAdmin();
+      allow delete: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
+    }
+
+    match /marketing/{adId} {
+      allow read: if true; // Allow all users (including unauthenticated) to read ads for display
+      allow create, update: if isAdmin() && isValidAd(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /finance/{financeId} {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin() && isValidFinance(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow read: if true; // Publicly readable for app config
+      allow create, update: if isAdmin() && isValidSettings(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /subscriptions/{subId} {
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
+      allow create: if isAdmin() && isValidSubscription(request.resource.data);
+      allow update: if isAdmin() && isValidSubscription(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /posts/{postId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && isValidPost(request.resource.data) && 
+                    (request.resource.data.userId == request.auth.uid || isAdmin());
+      allow update: if isAuthenticated() && (
+        (request.resource.data.userId == request.auth.uid && isValidPost(request.resource.data)) ||
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'votes']))
+      );
+      allow delete: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
+    }
+
+    match /bookings/{bookingId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && isValidBooking(request.resource.data) && 
+                    (request.resource.data.userId == request.auth.uid || isAdmin());
+      allow update: if isAuthenticated() && isValidBooking(request.resource.data) && 
+                    (resource.data.userId == request.auth.uid || isAdmin());
+      allow delete: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
+    }
+
+    match /public_bookings/{slotId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidPublicBooking(request.resource.data) && 
+                    request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+  }
+}

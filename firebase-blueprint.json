@@ -1,0 +1,157 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Stores user credits and basic information.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "credits": { "type": "integer" },
+        "isUnlimited": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "credits", "role"]
+    },
+    "Generation": {
+      "title": "Generation",
+      "description": "Stores image generation results and options.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["haircut", "outfit", "nexus", "art-direction", "grooming", "full_style", "style_mixer"] },
+        "options": { "type": "object" },
+        "faceShape": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "type", "createdAt"]
+    },
+    "Ad": {
+      "title": "Advertisement",
+      "description": "Marketing banners and ads.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "type": { "type": "string", "enum": ["image", "banner", "video"] },
+        "mediaUrl": { "type": "string", "format": "url" },
+        "targetLink": { "type": "string", "format": "url" },
+        "placement": { "type": "string" },
+        "views": { "type": "integer" },
+        "clicks": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "type", "mediaUrl", "createdAt"]
+    },
+    "Finance": {
+      "title": "Finance",
+      "description": "Financial records for the admin panel.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["entry", "exit"] },
+        "amount": { "type": "number" },
+        "description": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "amount", "description", "date", "createdAt"]
+    },
+    "Subscription": {
+      "title": "Subscription",
+      "description": "User subscription and payment records.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "planId": { "type": "string", "enum": ["monthly", "annual"] },
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "enum": ["BRL", "USD"] },
+        "status": { "type": "string", "enum": ["active", "suspended", "cancelled", "paid_off"] },
+        "startDate": { "type": "string", "format": "date-time" },
+        "endDate": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userEmail", "planId", "amount", "currency", "status", "startDate", "createdAt"]
+    },
+    "Post": {
+      "title": "Community Post",
+      "description": "A style shared by a user to the feed.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userPhoto": { "type": "string" },
+        "imageUrl": { "type": "string", "format": "url" },
+        "type": { "type": "string", "enum": ["haircut", "outfit", "nexus", "art-direction"] },
+        "likes": { "type": "integer" },
+        "votes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "imageUrl", "type", "createdAt"]
+    },
+    "Settings": {
+      "title": "System Settings",
+      "description": "Global application configuration.",
+      "type": "object",
+      "properties": {
+        "themeColor": { "type": "string" },
+        "primaryColor": { "type": "string" },
+        "secondaryColor": { "type": "string" },
+        "appName": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["appName", "updatedAt"]
+    },
+    "Booking": {
+      "title": "Salon Booking",
+      "description": "User scheduled salon appointment.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "service": { "type": "string" },
+        "bookingDate": { "type": "string" },
+        "timeSlot": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "cancelled"] },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "service", "bookingDate", "timeSlot", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "UserProfile",
+      "description": "User profile data."
+    },
+    "/bookings/{bookingId}": {
+      "schema": "Booking",
+      "description": "Salon appointment scheduled bookings."
+    },
+    "/generations/{genId}": {
+      "schema": "Generation",
+      "description": "User style generations."
+    },
+    "/ads/{adId}": {
+      "schema": "Ad",
+      "description": "Marketing advertisements."
+    },
+    "/finances/{financeId}": {
+      "schema": "Finance",
+      "description": "Financial records."
+    },
+    "/subscriptions/{subId}": {
+      "schema": "Subscription",
+      "description": "User subscription records."
+    },
+    "/posts/{postId}": {
+      "schema": "Post",
+      "description": "Community shared styles."
+    },
+    "/settings/{settingId}": {
+      "schema": "Settings",
+      "description": "Global app settings."
+    }
+  }
+}

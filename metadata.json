@@ -1,0 +1,8 @@
+{
+  "name": "Remix Style AI",
+  "description": "Inovadora plataforma para simulação de cortes de cabelo e looks personalizados, com foco em privacidade e tendências globais do ano 2100.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}
