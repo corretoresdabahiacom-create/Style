@@ -730,6 +730,11 @@ export const Pricing = () => {
                     {p.annualPrice}
                   </p>
                 )}
+                {p.annualPrice && (
+                  <p className="text-zinc-500 dark:text-zinc-400 mt-2 text-xs">
+                    {t('pricing.renewal', { price: p.price })}
+                  </p>
+                )}
               </div>
 
               <ul className="space-y-4 md:space-y-6 mb-10 md:mb-12">

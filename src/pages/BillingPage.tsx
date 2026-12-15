@@ -2,7 +2,8 @@ import React from 'react';
 import { CreditCard, Check } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
+import { contactMailto } from '../legal/company';
 import { AdBanner } from '../components/AdBanner';
 
 export const BillingPage = () => {
@@ -22,7 +23,8 @@ export const BillingPage = () => {
       name: t('pricing.pro.title'), 
       price: t('pricing.pro.price'), 
       desc: t('pricing.pro.desc'),
-      oneTimePrice: 'R$ 499,00 à vista',
+      oneTimePrice: t('pricing.pro.annual'),
+      renewal: t('pricing.renewal', { price: t('pricing.pro.price') }),
       current: profile?.plan === 'pro' 
     },
     { 
@@ -75,6 +77,9 @@ export const BillingPage = () => {
                   {p.oneTimePrice && (
                     <p className="text-xs font-bold text-zinc-400 dark:text-zinc-500 mt-1">{p.oneTimePrice}</p>
                   )}
+                  {p.renewal && (
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-2">{p.renewal}</p>
+                  )}
                 </div>
                 <p className="text-sm text-zinc-600 dark:text-zinc-400 font-medium leading-relaxed transition-colors">{p.desc}</p>
               </div>
@@ -88,6 +93,29 @@ export const BillingPage = () => {
             </div>
           ))}
         </div>
+      </div>
+
+      <div className="bg-white dark:bg-zinc-900 p-8 rounded-[2rem] border border-zinc-200 dark:border-zinc-800 shadow-sm transition-colors space-y-6">
+        <h2 className="text-xl font-bold text-zinc-900 dark:text-white transition-colors">{t('billing.manage.title')}</h2>
+        {profile?.plan === 'pro' ? (
+          <a
+            href={contactMailto('Cancelar assinatura Style AI')}
+            className="inline-block px-6 py-3 rounded-2xl border-2 border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 font-bold text-sm hover:bg-red-50 dark:hover:bg-red-900/20"
+          >
+            {t('billing.cancel.button')}
+          </a>
+        ) : (
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('billing.cancel.free')}</p>
+        )}
+        <dl className="space-y-4">
+          {(['renewal', 'cancel', 'refund'] as const).map((k) => (
+            <div key={k}>
+              <dt className="font-bold text-zinc-900 dark:text-white text-sm">{t(`billing.faq.${k}.q`)}</dt>
+              <dd className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">{t(`billing.faq.${k}.a`)}</dd>
+            </div>
+          ))}
+        </dl>
+        <Link to="/termos" className="text-sm font-bold text-zinc-900 dark:text-white underline">{t('billing.faq.terms')}</Link>
       </div>
 
       <div className="bg-white dark:bg-zinc-900 p-8 rounded-[2rem] border border-zinc-200 dark:border-zinc-800 shadow-sm transition-colors">

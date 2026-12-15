@@ -1,11 +1,18 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Shield, Lock, Mail, ArrowLeft } from 'lucide-react';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { db, auth, handleFirestoreError, OperationType } from '../firebase';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { auth } from '../firebase';
 import { useLanguage } from '../contexts/LanguageContext';
 
+/**
+ * Login do painel administrativo.
+ *
+ * Não há senha nem conta padrão no código. O acesso depende da custom claim
+ * `admin: true`, gravada no servidor com scripts/set-admin-claim.mjs. As regras
+ * do Firestore conferem essa claim; esta tela só faz o login e avisa quando a
+ * conta não tem permissão.
+ */
 export const AdminLogin = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -20,44 +27,18 @@ export const AdminLogin = () => {
     setError('');
 
     try {
-      try {
-        await signInWithEmailAndPassword(auth, email, password);
-      } catch (err: any) {
-        // Fallback for admin user: if it doesn't exist, create it
-        if (email === 'admin@style.com' && password === 'Admin2130' && (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential')) {
-          await createUserWithEmailAndPassword(auth, email, password);
-          await updateProfile(auth.currentUser!, { displayName: 'Admin Style AI' });
-        } else {
-          throw err;
-        }
-      }
+      const credential = await signInWithEmailAndPassword(auth, email, password);
+      const token = await credential.user.getIdTokenResult(true);
 
-      // Ensure user document exists in Firestore
-      const currentUser = auth.currentUser;
-      if (currentUser) {
-        const userDocRef = doc(db, 'users', currentUser.uid);
-        const userDocSnap = await getDoc(userDocRef);
-        if (!userDocSnap.exists()) {
-          const profile = {
-            uid: currentUser.uid,
-            displayName: currentUser.displayName || 'Admin Style AI',
-            email: currentUser.email!,
-            role: 'admin',
-            credits: 999999,
-            isUnlimited: true,
-            status: 'active'
-          };
-          await setDoc(userDocRef, profile);
-        }
+      if (token.claims.admin !== true) {
+        await signOut(auth);
+        setError(t('admin.login.error.notAdmin'));
+        return;
       }
 
       navigate('/admin');
-    } catch (err: any) {
-      if (err.code === 'auth/user-not-found' && email === 'admin@style.com') {
-        setError(t('admin.login.error.notFound'));
-      } else {
-        setError(t('admin.login.error.invalid'));
-      }
+    } catch {
+      setError(t('admin.login.error.invalid'));
     } finally {
       setLoading(false);
     }
@@ -80,10 +61,6 @@ export const AdminLogin = () => {
             </div>
             <h1 className="text-2xl font-black text-zinc-900">{t('admin.login.title')}</h1>
             <p className="text-zinc-500 text-sm">{t('admin.login.subtitle')}</p>
-            <div className="mt-2 p-3 bg-zinc-50 rounded-xl border border-zinc-100">
-              <p className="text-[10px] text-zinc-400 uppercase font-bold tracking-widest text-center">{t('admin.login.defaultCreds')}</p>
-              <p className="text-xs text-zinc-600 text-center font-mono mt-1">admin@style.com / Admin2130</p>
-            </div>
           </div>
 
           <form onSubmit={handleLogin} className="space-y-4">
@@ -95,7 +72,7 @@ export const AdminLogin = () => {
                   type="email" 
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@style.com"
+                  autoComplete="username"
                   className="w-full pl-12 pr-4 py-4 bg-zinc-50 border border-zinc-200 rounded-2xl focus:ring-2 focus:ring-zinc-900 outline-none transition-all"
                   required
                 />
@@ -110,6 +87,7 @@ export const AdminLogin = () => {
                   type="password" 
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
                   placeholder="••••••••"
                   className="w-full pl-12 pr-4 py-4 bg-zinc-50 border border-zinc-200 rounded-2xl focus:ring-2 focus:ring-zinc-900 outline-none transition-all"
                   required

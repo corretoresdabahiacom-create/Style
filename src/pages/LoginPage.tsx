@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { signInWithGoogle, signInWithEmailAndPassword, auth, handleFirestoreError, OperationType, sendPasswordResetEmail, createUserWithEmailAndPassword, updateProfile } from '../firebase';
+import { signInWithGoogle, signInWithEmailAndPassword, auth, handleFirestoreError, OperationType, sendPasswordResetEmail } from '../firebase';
 import { Mail, Lock, LogIn, Chrome, AlertCircle, KeyRound, Check, ArrowLeft, ShieldCheck } from 'lucide-react';
 import { motion } from 'motion/react';
 import { TermsModal } from '../components/TermsModal';
@@ -34,27 +34,8 @@ export const LoginPage = () => {
     setError('');
     setMessage('');
     try {
-      try {
-        await signInWithEmailAndPassword(auth, email, password);
-      } catch (err: any) {
-        // Fallback for demo user: if it doesn't exist, create it
-        if (email === 'usuario@style.com' && password === 'usuario2130' && (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential')) {
-          await createUserWithEmailAndPassword(auth, email, password);
-          await updateProfile(auth.currentUser!, { displayName: 'Usuário Demo' });
-        } else {
-          throw err;
-        }
-      }
-
-      if (email === 'admin@style.com' || email === 'usuario@style.com') {
-        if (email === 'admin@style.com') {
-          navigate('/admin');
-        } else {
-          navigate('/dashboard');
-        }
-      } else {
-        navigate('/dashboard');
-      }
+      await signInWithEmailAndPassword(auth, email, password);
+      navigate('/dashboard');
     } catch (err: any) {
       if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential') {
         setError(t('auth.login.invalidCredentials'));
@@ -178,7 +159,11 @@ export const LoginPage = () => {
                 className="text-zinc-900 dark:text-white font-bold hover:underline"
               >
                 {t('auth.login.termsLink')}
-              </button>
+              </button>{' '}
+              {t('auth.and')}{' '}
+              <Link to="/privacidade" target="_blank" className="text-zinc-900 dark:text-white font-bold hover:underline">
+                {t('auth.privacyLink')}
+              </Link>
             </label>
           </div>
 

@@ -1,24 +1,40 @@
-<<<<<<< HEAD
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Style AI
 
-# Run and deploy your AI Studio app
+Simulador de cortes, looks e cuidados com IA. React + Vite no navegador, Firebase (Auth e Firestore) como backend.
 
-This contains everything you need to run your app locally.
+## Rodar localmente
 
-View your app in AI Studio: https://ai.studio/apps/fff67693-f45e-43c0-bd96-2b8a5e891251
+```bash
+npm install
+npm run dev        # http://localhost:3000
+npm run build      # gera dist/
+npm test           # testa as regras do Firestore no emulador (precisa de Java)
+```
 
-## Run Locally
+As chaves de IA ficam em `.env.local` (veja `.env.example`) e nunca devem ser versionadas.
 
-**Prerequisites:**  Node.js
+## Administrador
 
+Não existe senha nem conta padrão de administrador no código. O papel de admin é a
+custom claim `admin: true` do Firebase Auth, gravada só no servidor:
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
-=======
-# Style
->>>>>>> 5f6162eef95fc6173971b9c0fd63f52a29acb03a
+```bash
+export GOOGLE_APPLICATION_CREDENTIALS=/caminho/fora/do/repo/chave-conta-servico.json
+npm run set-admin -- email@dominio.com            # dar acesso
+npm run set-admin -- email@dominio.com --remove   # tirar acesso
+```
+
+As regras do Firestore (`firestore.rules`) conferem essa claim. A conta precisa ter o
+e-mail confirmado. Depois de rodar o script, a pessoa entra de novo em `/admin-login`.
+
+## Publicar as regras do Firestore
+
+O banco usado pelo app é o `firestoreDatabaseId` de `firebase-applet-config.json`.
+Publique `firestore.rules` nesse banco (Console do Firebase > Firestore > Regras, ou
+`firebase deploy --only firestore:rules` com o banco configurado em `firebase.json`).
+
+## Textos legais
+
+Termos de Uso, Política de Privacidade e Política de Cookies ficam em `src/legal/content.ts`
+e são rascunhos para revisão de advogado. Preencha os dados da empresa (razão social,
+CNPJ, endereço, e-mail, encarregado de dados) em `src/legal/company.ts`.

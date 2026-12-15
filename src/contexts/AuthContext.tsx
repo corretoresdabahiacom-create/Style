@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { auth, db, handleFirestoreError, OperationType } from '../firebase';
 import { doc, getDoc, setDoc, onSnapshot, updateDoc, increment, getDocFromServer } from 'firebase/firestore';
 import { onAuthStateChanged, User } from 'firebase/auth';
+import { buildNewUserProfile } from '../lib/newUserProfile';
 
 interface UserProfile {
   uid: string;
@@ -31,7 +32,6 @@ interface AuthContextType {
   claimInviteBonus: () => Promise<boolean>;
   claimShareBonus: () => Promise<boolean>;
   claimDailyBonus: () => Promise<boolean>;
-  rewardCredits: (amount: number) => Promise<boolean>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -74,30 +74,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setProfile(docSnap.data() as UserProfile);
             setLoading(false);
           } else {
-            // Initialize profile if it doesn't exist
-            const isSpecial = firebaseUser.email === 'usuario@style.com' || firebaseUser.email === 'admin@style.com' || firebaseUser.email === 'arnaldolima.adv79@gmail.com' || firebaseUser.email === 'arnaldo.lima.adv79@gmail.com';
-            const isAdminEmail = firebaseUser.email === 'admin@style.com' || firebaseUser.email === 'arnaldolima.adv79@gmail.com' || firebaseUser.email === 'arnaldo.lima.adv79@gmail.com';
-            const today = new Date().toLocaleDateString('en-CA');
-            
-            const newProfile: UserProfile = {
+            // Perfil novo: sempre papel "user", sem créditos ilimitados.
+            // Administrador e plano pago só são atribuídos no servidor/painel admin.
+            const newProfile: UserProfile = buildNewUserProfile({
               uid: firebaseUser.uid,
-              displayName: firebaseUser.displayName || '',
               email: firebaseUser.email || '',
-              credits: isSpecial ? 999999 : 2,
-              dailyCredits: 2,
-              inviteCredits: 0,
-              shareCredits: 0,
-              isUnlimited: isSpecial,
-              role: isAdminEmail ? 'admin' : 'user',
-              subscriptionDate: new Date().toISOString(),
-              lastDailyUpdate: today,
-              lastLoginDate: today,
-              streak: 1,
-              lastInviteDate: '',
-              lastShareDate: ''
-            };
+              displayName: firebaseUser.displayName,
+            });
             
-            setDoc(userDocRef, newProfile, { merge: true })
+            setDoc(userDocRef, newProfile)
               .then(() => {
                 setProfile(newProfile);
                 setLoading(false);
@@ -256,22 +241,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const rewardCredits = async (amount: number): Promise<boolean> => {
-    if (!user || !profile) return false;
-    try {
-      const userDocRef = doc(db, 'users', user.uid);
-      await updateDoc(userDocRef, {
-        credits: increment(amount)
-      });
-      return true;
-    } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, 'users');
-      return false;
-    }
-  };
-
   return (
-    <AuthContext.Provider value={{ user, profile, loading, useCredit, claimInviteBonus, claimShareBonus, claimDailyBonus, rewardCredits }}>
+    <AuthContext.Provider value={{ user, profile, loading, useCredit, claimInviteBonus, claimShareBonus, claimDailyBonus }}>
       {children}
     </AuthContext.Provider>
   );

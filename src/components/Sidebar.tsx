@@ -1,4 +1,5 @@
 import React from 'react';
+import { useIsAdmin } from '../hooks/useIsAdmin';
 import { NavLink } from 'react-router-dom';
 import { LogIn, UserPlus, LogOut, Shield, Settings, CreditCard, BarChart3, Wand2, Orbit, Shirt, Scissors, LayoutDashboard, Sun, Moon, Layers, Globe, Sparkles, Calendar } from 'lucide-react';
 import { cn } from '../utils';
@@ -11,7 +12,8 @@ export const Sidebar = () => {
   const { language, setLanguage, t } = useLanguage();
   const { isDarkMode, toggleDarkMode } = useTheme();
   const [user] = useAuthState(auth);
-  const isAdmin = user?.email === 'admin@style.com' || user?.email === 'arnaldolima.adv79@gmail.com' || user?.email === 'arnaldo.lima.adv79@gmail.com';
+  // Só esconde/mostra o menu; o acesso real é conferido pelas regras do Firestore.
+  const { isAdmin } = useIsAdmin();
 
   const menuItems = [
     { icon: Scissors, label: t('nav.haircut'), path: '/haircut' },

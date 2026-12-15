@@ -1,28 +1,24 @@
 import React from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { Check, CreditCard, Shield } from 'lucide-react';
-import { useAuth } from '../contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { AdBanner } from '../components/AdBanner';
 
 export const CheckoutPage = () => {
   const { t } = useLanguage();
-  const { profile } = useAuth();
-  const navigate = useNavigate();
 
-  const handleCheckout = () => {
-    // Implement checkout logic here
-    alert('Checkout functionality will be implemented here.');
-  };
+  // A cobrança ainda não existe: o botão fica desativado até o pagamento ser
+  // integrado. O preço vem de um único lugar (src/legal/company.ts via i18n).
+  const monthlyPrice = t('pricing.pro.price');
 
   return (
     <div className="max-w-4xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
       <div className="text-center mb-12">
         <h1 className="text-4xl font-black text-zinc-900 dark:text-white mb-4 transition-colors">
-          {t('checkout.title') || 'Finalize sua Assinatura'}
+          Finalize sua Assinatura
         </h1>
         <p className="text-lg text-zinc-600 dark:text-zinc-400 transition-colors">
-          {t('checkout.subtitle') || 'Escolha o melhor plano para você e comece a transformar seu estilo.'}
+          Escolha o melhor plano para você e comece a transformar seu estilo.
         </p>
       </div>
 
@@ -33,7 +29,7 @@ export const CheckoutPage = () => {
           {/* Order Summary */}
           <div className="p-8 md:p-12 bg-zinc-50 dark:bg-zinc-800/50 transition-colors">
             <h2 className="text-2xl font-bold text-zinc-900 dark:text-white mb-8 transition-colors">
-              {t('checkout.summary') || 'Resumo do Pedido'}
+              Resumo do Pedido
             </h2>
             
             <div className="space-y-6">
@@ -42,7 +38,7 @@ export const CheckoutPage = () => {
                   <p className="font-bold text-zinc-900 dark:text-white transition-colors">Plano Pro</p>
                   <p className="text-sm text-zinc-500 dark:text-zinc-400 transition-colors">Acesso completo</p>
                 </div>
-                <p className="font-bold text-zinc-900 dark:text-white transition-colors">R$ 49/mês</p>
+                <p className="font-bold text-zinc-900 dark:text-white transition-colors">{monthlyPrice}/mês</p>
               </div>
 
               <div className="space-y-4">
@@ -65,7 +61,7 @@ export const CheckoutPage = () => {
           {/* Payment Form */}
           <div className="p-8 md:p-12">
             <h2 className="text-2xl font-bold text-zinc-900 dark:text-white mb-8 transition-colors">
-              {t('checkout.payment') || 'Pagamento Seguro'}
+              Pagamento
             </h2>
 
             <div className="space-y-6">
@@ -75,20 +71,29 @@ export const CheckoutPage = () => {
                 </div>
                 <div>
                   <p className="font-bold text-zinc-900 dark:text-white transition-colors">Cartão de Crédito</p>
-                  <p className="text-sm text-zinc-500 dark:text-zinc-400 transition-colors">Pagamento via Stripe</p>
+                  <p className="text-sm text-zinc-500 dark:text-zinc-400 transition-colors">Em breve</p>
                 </div>
               </div>
 
+              <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-800 text-sm text-zinc-600 dark:text-zinc-300 space-y-2">
+                <p>{t('pricing.renewal', { price: monthlyPrice })}</p>
+                <p>{t('pricing.renewalAnnual', { price: t('pricing.pro.annual') })}</p>
+                <p>
+                  {t('billing.faq.cancel.a')} {t('billing.faq.refund.a')}{' '}
+                  <Link to="/termos" target="_blank" className="font-bold underline">{t('billing.faq.terms')}</Link>
+                </p>
+              </div>
+
               <button
-                onClick={handleCheckout}
-                className="w-full py-4 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 rounded-xl font-bold hover:bg-zinc-800 dark:hover:bg-zinc-100 transition-colors flex items-center justify-center gap-2"
+                disabled
+                className="w-full py-4 bg-zinc-200 dark:bg-zinc-700 text-zinc-500 dark:text-zinc-400 rounded-xl font-bold cursor-not-allowed flex items-center justify-center gap-2"
               >
                 <Shield className="w-5 h-5" />
-                {t('checkout.payButton') || 'Pagar R$ 49,00'}
+                {t('checkout.unavailable')}
               </button>
 
               <p className="text-center text-sm text-zinc-500 dark:text-zinc-400 transition-colors">
-                Pagamento seguro e criptografado. Cancele quando quiser.
+                {t('checkout.unavailableNote')}
               </p>
             </div>
           </div>

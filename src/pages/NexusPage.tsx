@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { usePhotoConsent } from '../components/PhotoConsentModal';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Orbit, 
@@ -33,6 +34,7 @@ import { HelpButton } from '../components/HelpButton';
 
 export const NexusPage = () => {
   const { t, language } = useLanguage();
+  const { guard: guardPhoto, modal: photoConsentModal } = usePhotoConsent();
   const { profile, useCredit } = useAuth();
   const totalCreditsVal = profile ? (profile.dailyCredits || 0) + (profile.inviteCredits || 0) + (profile.shareCredits || 0) + (profile.credits || 0) : 0;
   const [image, setImage] = useState<string | null>(null);
@@ -403,6 +405,7 @@ export const NexusPage = () => {
 
   return (
     <div className="space-y-10 max-w-6xl mx-auto pb-20">
+      {photoConsentModal}
       <div className="flex items-center gap-4">
         <div className="w-12 h-12 bg-zinc-900 dark:bg-white rounded-2xl flex items-center justify-center transition-colors">
           <Orbit className="text-white dark:text-zinc-900 w-6 h-6 animate-spin-slow" />
@@ -449,7 +452,7 @@ export const NexusPage = () => {
             </div>
             
             <button
-              onClick={handleBiometricSync}
+              onClick={() => guardPhoto(handleBiometricSync)}
               disabled={isSyncing}
               className={`relative z-10 px-4 py-2 rounded-xl font-bold text-sm transition-all flex items-center gap-2 ${
                 isSyncing 
