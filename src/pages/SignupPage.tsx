@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { createUserWithEmailAndPassword, auth, updateProfile, db, handleFirestoreError, OperationType, sendEmailVerification, signInWithGoogle } from '../firebase';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, updateDoc } from 'firebase/firestore';
+import { buildNewUserProfile } from '../lib/newUserProfile';
 import { Mail, Lock, User, Phone, UserPlus, AlertCircle, CheckCircle2, Chrome, ArrowLeft, ShieldCheck } from 'lucide-react';
 import { motion } from 'motion/react';
 import { TermsModal } from '../components/TermsModal';
@@ -65,22 +66,26 @@ export const SignupPage = () => {
         console.warn("Erro ao enviar verificação (não impeditivo):", vErr);
       }
 
-      const isSpecial = formData.email === 'usuario@style.com' || formData.email === 'admin@style.com' || formData.email === 'arnaldolima.adv79@gmail.com' || formData.email === 'arnaldo.lima.adv79@gmail.com';
-      const isAdminEmail = formData.email === 'admin@style.com' || formData.email === 'arnaldolima.adv79@gmail.com' || formData.email === 'arnaldo.lima.adv79@gmail.com';
-      
-      const profile = {
+      const profile = buildNewUserProfile({
         uid: user.uid,
         displayName: formData.fullName,
         email: formData.email,
         phone: formData.phone,
-        credits: isSpecial ? 999999 : 10,
-        isUnlimited: isSpecial,
-        role: isAdminEmail ? 'admin' : 'user'
-      };
+      });
 
       console.log("Criando documento do usuário no Firestore...");
       try {
-        await setDoc(doc(db, 'users', user.uid), profile);
+        try {
+          await setDoc(doc(db, 'users', user.uid), profile);
+        } catch {
+          // O perfil já pode ter sido criado pelo AuthContext logo após o login.
+          // Nesse caso só completamos nome e telefone (campos que o próprio
+          // usuário pode alterar pelas regras do Firestore).
+          await updateDoc(doc(db, 'users', user.uid), {
+            displayName: formData.fullName,
+            ...(formData.phone ? { phone: formData.phone } : {}),
+          });
+        }
         console.log("Documento criado com sucesso");
       } catch (fErr) {
         handleFirestoreError(fErr, OperationType.CREATE, `users/${user.uid}`);
@@ -275,7 +280,11 @@ export const SignupPage = () => {
                 className="text-zinc-900 dark:text-white font-bold hover:underline"
               >
                 {t('auth.login.termsLink')}
-              </button>
+              </button>{' '}
+              {t('auth.and')}{' '}
+              <Link to="/privacidade" target="_blank" className="text-zinc-900 dark:text-white font-bold hover:underline">
+                {t('auth.privacyLink')}
+              </Link>
             </label>
           </div>
 

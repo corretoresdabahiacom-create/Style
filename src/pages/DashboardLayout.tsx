@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { LegalFooter } from '../components/LegalFooter';
 import { Outlet, Navigate, useLocation } from 'react-router-dom';
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth, db } from '../firebase';
@@ -68,6 +69,7 @@ export const DashboardLayout = () => {
             )}
             <Outlet />
             <AdBanner placement={location.pathname.replace('/', '') as any || 'dashboard'} className="mt-10" />
+            <LegalFooter className="mt-16" />
           </div>
         </main>
       </div>

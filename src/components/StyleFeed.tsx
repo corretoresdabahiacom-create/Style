@@ -20,7 +20,7 @@ interface Post {
 
 export const StyleFeed = () => {
   const { t } = useLanguage();
-  const { user, rewardCredits } = useAuth();
+  const { user } = useAuth();
   const [posts, setPosts] = useState<Post[]>([]);
   const [view, setView] = useState<'feed' | 'battle'>('feed');
   const [battlePair, setBattlePair] = useState<Post[]>([]);
@@ -64,12 +64,8 @@ export const StyleFeed = () => {
         votes: increment(1)
       });
 
-      // Reward user with a tiny bit of credit for participating
-      if (user) {
-        await rewardCredits(0.1);
-        setShowReward(true);
-        setTimeout(() => setShowReward(false), 3000);
-      }
+      // O voto não dá mais crédito: créditos só podem ser concedidos pelo
+      // servidor/painel admin (as regras do Firestore bloqueiam o aumento pelo cliente).
 
       // Wait a bit then show next battle
       setTimeout(() => {

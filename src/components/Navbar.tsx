@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useIsAdmin } from '../hooks/useIsAdmin';
 import { Link, NavLink } from 'react-router-dom';
 import { Sparkles, User, LogOut, Menu, X, LayoutDashboard, Scissors, Shirt, Orbit, Wand2, BarChart3, CreditCard, Settings, Shield, Sun, Moon, Languages, Layers, Calendar, Bell, BellRing } from 'lucide-react';
 import { auth, logout, db } from '../firebase';
@@ -68,7 +69,8 @@ export const Navbar = () => {
     return () => unsubscribe();
   }, [user, language]);
 
-  const isAdmin = user?.email === "arnaldolima.adv79@gmail.com" || user?.email === "arnaldo.lima.adv79@gmail.com" || user?.email === "admin@styleai.com";
+  // Só esconde/mostra o menu; o acesso real é conferido pelas regras do Firestore.
+  const { isAdmin } = useIsAdmin();
 
   const menuItems = [
     { icon: LayoutDashboard, label: t('nav.dashboard'), path: '/dashboard' },

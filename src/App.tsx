@@ -4,6 +4,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthProvider } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { lazyRetry } from './utils/lazyRetry';
+import { CookieNotice } from './components/CookieNotice';
 
 // Lazy load pages
 const LandingPage = lazyRetry(() => import('./pages/LandingPage').then(m => ({ default: m.LandingPage })), 'LandingPage');
@@ -25,6 +26,7 @@ const ClosetPage = lazyRetry(() => import('./pages/ClosetPage').then(m => ({ def
 const BookingPage = lazyRetry(() => import('./pages/BookingPage').then(m => ({ default: m.BookingPage })), 'BookingPage');
 const LoginPage = lazyRetry(() => import('./pages/LoginPage').then(m => ({ default: m.LoginPage })), 'LoginPage');
 const SignupPage = lazyRetry(() => import('./pages/SignupPage').then(m => ({ default: m.SignupPage })), 'SignupPage');
+const LegalPage = lazyRetry(() => import('./pages/LegalPage').then(m => ({ default: m.LegalPage })), 'LegalPage');
 const AdminLogin = lazyRetry(() => import('./pages/AdminLogin').then(m => ({ default: m.AdminLogin })), 'AdminLogin');
 
 // Lazy load admin pages
@@ -54,6 +56,9 @@ export default function App() {
               <Route path="/login" element={<LoginPage />} />
               <Route path="/signup" element={<SignupPage />} />
               <Route path="/admin-login" element={<AdminLogin />} />
+              <Route path="/termos" element={<LegalPage slug="termos" />} />
+              <Route path="/privacidade" element={<LegalPage slug="privacidade" />} />
+              <Route path="/cookies" element={<LegalPage slug="cookies" />} />
               <Route element={<DashboardLayout />}>
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/haircut" element={<HaircutPage />} />
@@ -82,6 +87,7 @@ export default function App() {
               </Route>
             </Routes>
           </Suspense>
+          <CookieNotice />
         </BrowserRouter>
       </AuthProvider>
       </ThemeProvider>

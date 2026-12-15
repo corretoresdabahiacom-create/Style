@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useIsAdmin } from '../../hooks/useIsAdmin';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { 
   LayoutDashboard, 
@@ -20,7 +21,6 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { auth } from '../../firebase';
-import { useAuthState } from 'react-firebase-hooks/auth';
 import { AdBanner } from '../../components/AdBanner';
 
 export const AdminLayout = () => {
@@ -30,9 +30,18 @@ export const AdminLayout = () => {
   const { isDarkMode, toggleDarkMode } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
-  const [user] = useAuthState(auth);
+  // O papel vem da custom claim `admin` (gravada só no servidor). Esta checagem
+  // apenas decide o que mostrar; as regras do Firestore negam os dados a quem
+  // não tem a claim, mesmo que alguém force a abertura desta tela.
+  const { isAdmin, checking } = useIsAdmin();
 
-  const isAdmin = user?.email === "arnaldolima.adv79@gmail.com" || user?.email === "arnaldo.lima.adv79@gmail.com" || user?.email === "admin@style.com";
+  if (checking) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-zinc-950">
+        <div className="w-8 h-8 border-4 border-zinc-900 dark:border-white border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   if (!isAdmin) {
     return (

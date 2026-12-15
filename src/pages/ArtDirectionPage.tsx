@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { usePhotoConsent } from '../components/PhotoConsentModal';
 import { useLanguage } from '../contexts/LanguageContext';
 import { motion, AnimatePresence } from 'motion/react';
 import { Camera, Search, Layers, Palette, CheckCircle2, Loader2, ArrowRight, Image as ImageIcon, Sparkles, Download, Share2 } from 'lucide-react';
@@ -11,6 +12,7 @@ import { AdBanner } from '../components/AdBanner';
 
 export const ArtDirectionPage = () => {
   const { t } = useLanguage();
+  const { guard: guardPhoto, modal: photoConsentModal } = usePhotoConsent();
   const [image, setImage] = useState<string | null>(null);
   const [context, setContext] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -70,7 +72,7 @@ export const ArtDirectionPage = () => {
             
             <div 
               className={`relative aspect-square rounded-[2rem] border-2 border-dashed transition-all flex flex-col items-center justify-center overflow-hidden ${image ? 'border-zinc-900 dark:border-white' : 'border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600 bg-zinc-50 dark:bg-zinc-800/50'}`}
-              onClick={() => !image && document.getElementById('art-upload')?.click()}
+              onClick={() => !image && guardPhoto(() => document.getElementById('art-upload')?.click())}
             >
               {image ? (
                 <>
@@ -90,6 +92,7 @@ export const ArtDirectionPage = () => {
                   <p className="text-sm font-bold text-zinc-500 dark:text-zinc-400">Clique para enviar sua foto base</p>
                 </div>
               )}
+              {photoConsentModal}
               <input 
                 id="art-upload"
                 type="file" 

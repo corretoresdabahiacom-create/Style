@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { Camera, Upload, X, RefreshCw } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
+import { usePhotoConsent } from './PhotoConsentModal';
 
 interface Props {
   onUpload: (base64: string | null) => void;
@@ -14,6 +15,8 @@ export const UploadPhoto = ({ onUpload, isLoading, label, compact, image }: Prop
   const { t } = useLanguage();
   const [localPreview, setLocalPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { guard, modal } = usePhotoConsent();
+  const pickFile = () => guard(() => fileInputRef.current?.click());
 
   const preview = image !== undefined ? image : localPreview;
 
@@ -39,7 +42,7 @@ export const UploadPhoto = ({ onUpload, isLoading, label, compact, image }: Prop
   if (compact && !preview) {
     return (
       <div 
-        onClick={() => !isLoading && fileInputRef.current?.click()}
+        onClick={() => !isLoading && pickFile()}
         className={`w-full h-full border-2 border-dashed border-zinc-200 dark:border-zinc-800 rounded-3xl flex flex-col items-center justify-center transition-all bg-zinc-50 dark:bg-zinc-900 group ${isLoading ? 'cursor-wait' : 'hover:border-zinc-400 dark:hover:border-zinc-600 cursor-pointer'}`}
       >
         <div className="w-10 h-10 bg-white dark:bg-zinc-800 rounded-xl shadow-sm border border-zinc-100 dark:border-zinc-700 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
@@ -56,15 +59,17 @@ export const UploadPhoto = ({ onUpload, isLoading, label, compact, image }: Prop
           className="hidden" 
           disabled={isLoading}
         />
+        {modal}
       </div>
     );
   }
 
   return (
     <div className="w-full">
+      {modal}
       {!preview ? (
         <div 
-          onClick={() => !isLoading && fileInputRef.current?.click()}
+          onClick={() => !isLoading && pickFile()}
           className={`border-2 border-dashed border-zinc-200 rounded-3xl p-12 text-center transition-all bg-zinc-50 group ${isLoading ? 'cursor-wait' : 'hover:border-zinc-400 cursor-pointer'}`}
         >
           {isLoading ? (
